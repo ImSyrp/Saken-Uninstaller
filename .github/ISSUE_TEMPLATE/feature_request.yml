@@ -1,0 +1,20 @@
+name: Feature Request
+description: Suggest a new capability or cleanup improvement for Saken Uninstaller
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: Describe what you want Saken Uninstaller to do and why it helps.
+    validations:
+      required: true
+
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety & Portability Considerations
+      description: Does this involve protected paths, Registry changes, or elevation? How should rollback work?
+    validations:
+      required: false

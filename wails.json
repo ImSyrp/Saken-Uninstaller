@@ -1,0 +1,20 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Saken Uninstaller",
+  "outputfilename": "saken",
+  "frontend:install": "npm ci",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "ImSyrp",
+    "email": ""
+  },
+  "info": {
+    "companyName": "Saken",
+    "productName": "Saken Uninstaller",
+    "productVersion": "1.0.0",
+    "copyright": "Copyright © 2026 ImSyrp",
+    "comments": "Portable Windows Uninstaller & Deep System Cleaner"
+  }
+}

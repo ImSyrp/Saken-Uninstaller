@@ -1,0 +1,49 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Saken Uninstaller
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Saken Uninstaller**!
+        You can copy a privacy-sanitized summary (personal paths & usernames are automatically stripped) via **Help -> About Saken Uninstaller -> Copy Diagnostic Info**.
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized Diagnostic Info
+      description: Paste the output from "About -> Copy Diagnostic Info" (or error boundary Copy button).
+      placeholder: |
+        Saken Uninstaller Diagnostic Summary
+        Version: v1.0.0
+        Platform: windows (amd64)
+        Privileges: Standard User
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly, including the tab/feature you were using.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open Saken Uninstaller...
+        2. Click '...'
+        3. Observe error...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: false

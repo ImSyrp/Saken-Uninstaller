@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/ImSyrp/Saken-Uninstaller/security/advisories/new
+    about: Report UAC boundary, symlink/junction, or deletion safety issues privately instead of opening a public issue.
