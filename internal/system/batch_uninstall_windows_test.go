@@ -195,6 +195,10 @@ func TestBatchUninstallHangGuardAndTerminate(t *testing.T) {
 }
 
 func TestValidateAndRunUninstallHook(t *testing.T) {
+	origElevated := isProcessElevatedFunc
+	t.Cleanup(func() { isProcessElevatedFunc = origElevated })
+	isProcessElevatedFunc = func() bool { return false }
+
 	if _, _, _, err := validateUninstallHookCommand(`C:\Windows\System32\cmd.exe & calc.exe`); err == nil {
 		t.Fatalf("expected shell operator injection rejected")
 	}
@@ -225,5 +229,10 @@ func TestValidateAndRunUninstallHook(t *testing.T) {
 	line := strings.TrimSpace(string(raw))
 	if !strings.Contains(line, "pre|HookTestApp|test-id-1") {
 		t.Fatalf("unexpected hook env output: %q", line)
+	}
+
+	isProcessElevatedFunc = func() bool { return true }
+	if _, _, _, err := validateUninstallHookCommand(hookPath); err == nil {
+		t.Fatalf("expected unprotected/interpreter elevated uninstall hook rejected")
 	}
 }

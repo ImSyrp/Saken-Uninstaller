@@ -6,7 +6,10 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"golang.org/x/sys/windows"
 )
 
 func TestIsProtectedPath(t *testing.T) {
@@ -329,5 +332,32 @@ func TestForcedTargetSafetyHelpers(t *testing.T) {
 	}
 	if matched := findMatchingInstalledApp(apps, `C:\Windows\System32\cmd.exe`, `C:\Windows\System32`); matched != nil {
 		t.Fatalf("expected System32 binary not to match MSI wrapper app, got %+v", matched)
+	}
+}
+
+func TestNormalizeWinPathExpandsShortAncestorForNonExistentChild(t *testing.T) {
+	longDir := filepath.Join(t.TempDir(), "LongApplicationFolderName")
+	if err := os.MkdirAll(longDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := windows.UTF16PtrFromString(longDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	n, err := windows.GetShortPathName(src, &buf[0], uint32(len(buf)))
+	if err != nil || n == 0 || n >= uint32(len(buf)) {
+		t.Skip("8.3 short paths unavailable on this volume")
+	}
+	shortDir := windows.UTF16ToString(buf[:n])
+	if !strings.Contains(shortDir, "~") {
+		t.Skip("8.3 short name generation disabled on this volume")
+	}
+
+	got := normalizeWinPath(filepath.Join(shortDir, "nested", "missing.exe"))
+	want := normalizeWinPath(filepath.Join(longDir, "nested", "missing.exe"))
+	if got != want {
+		t.Fatalf("normalizeWinPath short-ancestor mismatch: got %q, want %q", got, want)
 	}
 }

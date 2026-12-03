@@ -315,6 +315,34 @@ func getProtectedPathSnapshot() *protectedPathSnapshot {
 	return &protectedSnapVal
 }
 
+func getLongPathNameWin32(path string) (string, bool) {
+	src, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return "", false
+	}
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	n, err := windows.GetLongPathName(src, &buf[0], uint32(len(buf)))
+	if err != nil || n == 0 {
+		return "", false
+	}
+	if n >= uint32(len(buf)) {
+		buf = make([]uint16, n+1)
+		n, err = windows.GetLongPathName(src, &buf[0], uint32(len(buf)))
+		if err != nil || n == 0 || n >= uint32(len(buf)) {
+			return "", false
+		}
+	}
+	return windows.UTF16ToString(buf[:n]), true
+}
+
+func cacheShortPathMapping(shortPath, longPath string) {
+	if shortPathCacheCount.Load() < maxShortPathCacheEntries {
+		if _, loaded := shortPathCache.LoadOrStore(shortPath, longPath); !loaded {
+			shortPathCacheCount.Add(1)
+		}
+	}
+}
+
 func resolveShortPathBestEffort(cleaned string) string {
 	if !strings.Contains(cleaned, "~") {
 		return cleaned
@@ -322,29 +350,43 @@ func resolveShortPathBestEffort(cleaned string) string {
 	if cached, ok := shortPathCache.Load(cleaned); ok {
 		return cached.(string)
 	}
-	src, err := windows.UTF16PtrFromString(cleaned)
-	if err != nil {
-		return cleaned
+	if resolved, ok := getLongPathNameWin32(cleaned); ok {
+		cacheShortPathMapping(cleaned, resolved)
+		return resolved
 	}
-	buf := make([]uint16, windows.MAX_LONG_PATH)
-	n, err := windows.GetLongPathName(src, &buf[0], uint32(len(buf)))
-	if err != nil || n == 0 {
-		return cleaned
-	}
-	if n >= uint32(len(buf)) {
-		buf = make([]uint16, n+1)
-		n, err = windows.GetLongPathName(src, &buf[0], uint32(len(buf)))
-		if err != nil || n == 0 || n >= uint32(len(buf)) {
-			return cleaned
+
+	// Expand the deepest existing 8.3 ancestor when child segments do not yet exist on disk.
+	var tail []string
+	cur := cleaned
+	for strings.Contains(cur, "~") {
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			break
 		}
-	}
-	resolved := windows.UTF16ToString(buf[:n])
-	if shortPathCacheCount.Load() < maxShortPathCacheEntries {
-		if _, loaded := shortPathCache.LoadOrStore(cleaned, resolved); !loaded {
-			shortPathCacheCount.Add(1)
+		tail = append(tail, filepath.Base(cur))
+		cur = parent
+
+		var resolvedAncestor string
+		if cached, ok := shortPathCache.Load(cur); ok {
+			resolvedAncestor = cached.(string)
+		} else if expanded, ok := getLongPathNameWin32(cur); ok {
+			cacheShortPathMapping(cur, expanded)
+			resolvedAncestor = expanded
+		} else {
+			continue
 		}
+
+		parts := make([]string, 0, 1+len(tail))
+		parts = append(parts, resolvedAncestor)
+		for i := len(tail) - 1; i >= 0; i-- {
+			parts = append(parts, tail[i])
+		}
+		resolved := filepath.Join(parts...)
+		cacheShortPathMapping(cleaned, resolved)
+		return resolved
 	}
-	return resolved
+
+	return cleaned
 }
 
 func normalizeWinPath(path string) string {
