@@ -27,6 +27,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Run frontend tests (unit + UI)
+        run: npm --prefix frontend run test
+
+      - name: Typecheck & build frontend production bundle
+        run: npm --prefix frontend run build
+
       - name: Go vet (amd64 & arm64)
         shell: pwsh
         run: |
@@ -36,12 +45,3 @@ jobs:
 
       - name: Go test
         run: go test -count=1 ./...
-
-      - name: Install frontend dependencies
-        run: npm --prefix frontend ci
-
-      - name: Run frontend tests (unit + UI)
-        run: npm --prefix frontend run test
-
-      - name: Typecheck & build frontend production bundle
-        run: npm --prefix frontend run build

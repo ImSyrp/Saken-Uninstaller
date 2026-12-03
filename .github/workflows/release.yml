@@ -37,7 +37,14 @@ jobs:
       - name: Install frontend dependencies
         run: npm --prefix frontend ci
 
-      - name: Run full test suites
+      - name: Run frontend tests & build
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm --prefix frontend run test
+          npm --prefix frontend run build
+
+      - name: Run Go vet & tests
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
@@ -45,7 +52,6 @@ jobs:
           $env:GOARCH = "arm64"; go vet ./...
           Remove-Item Env:GOARCH -ErrorAction SilentlyContinue
           go test -count=1 ./...
-          npm --prefix frontend run test
 
       - name: Build and package release artifacts
         shell: pwsh

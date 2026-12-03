@@ -29,7 +29,20 @@ try {
     }
 
     if (-not $SkipTests) {
-        Write-Host "[1/4] Running Go vet ($($Architectures -join ', ')) & tests..." -ForegroundColor Cyan
+        Write-Host "[1/4] Running Frontend tests, typecheck & build..." -ForegroundColor Cyan
+        Push-Location "frontend"
+        try {
+            npm test
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            npm run build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        finally {
+            Pop-Location
+        }
+
+        Write-Host "[2/4] Running Go vet ($($Architectures -join ', ')) & tests..." -ForegroundColor Cyan
         $prevGoArch = $env:GOARCH
         try {
             foreach ($arch in $Architectures) {
@@ -48,19 +61,6 @@ try {
 
         go test -count=1 ./...
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-        Write-Host "[2/4] Running Frontend tests & typecheck..." -ForegroundColor Cyan
-        Push-Location "frontend"
-        try {
-            npm test
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-            npx vue-tsc --noEmit
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        }
-        finally {
-            Pop-Location
-        }
     }
 
     Write-Host "[3/4] Building Saken Uninstaller v$Version ($($Architectures -join ', ')) with -trimpath -ldflags '-s -w'..." -ForegroundColor Cyan
